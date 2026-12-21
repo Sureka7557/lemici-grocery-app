@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {},
+  "exclude": ["tests"],
+  "extends": "expo/tsconfig.base"
+}

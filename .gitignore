@@ -6,6 +6,22 @@ node_modules/
 # Expo
 .expo/
 dist/
+.env
+.env.*
+!.env.example
+*.env
+credentials.json
+*.keystore
+*.jks
+*.p8
+*.p12
+*.key
+.secrets/
+.secrets.*
+*.secret
+*.credentials
+secrets.*
+credentials.*
 web-build/
 expo-env.d.ts
 
