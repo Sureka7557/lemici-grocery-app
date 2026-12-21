@@ -30,7 +30,7 @@ export const products = Array.from({ length: 200 }, (_, index) => {
     category: category.name,
     price: Number((0.79 + random(2200) / 100).toFixed(2)),
     unit: SIZES[random(SIZES.length)],
-    image: `https://images.unsplash.com/${ITEM_IMAGES[item]}?auto=format&fit=crop&w=640&q=82`,
+    image: `https://images.unsplash.com/${ITEM_IMAGES[item]}?auto=format&fit=crop&w=480&q=72`,
     imageSearch: true,
     inStock: Math.random() > 0.08,
     rating: Number((3 + Math.random() * 2).toFixed(1)),

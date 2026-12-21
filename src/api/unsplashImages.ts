@@ -51,3 +51,13 @@ export async function getUnsplashProductPhoto(productName: string): Promise<Prod
   inFlight.set(key, request);
   return request;
 }
+
+export async function invalidateUnsplashProductPhoto(productName: string, imageUrl: string) {
+  const key = keyFor(productName);
+  const cache = await readCache();
+  if (cache[key]?.imageUrl !== imageUrl) return;
+  delete cache[key];
+  memoryCache = cache;
+  failedUntil.set(key, Date.now() + 60 * 60_000);
+  try { await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* In-memory invalidation still prevents immediate retries. */ }
+}

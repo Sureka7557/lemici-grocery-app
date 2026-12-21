@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCartStore } from '../../src/store/cart';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { categoryFallbackIcon } from '../../src/utils/categoryFallbackIcon';
 
 const GREEN = '#18794E';
 
@@ -29,7 +31,7 @@ export default function ProductDetails() {
       <ScrollView contentContainerStyle={styles.content}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={19} color={GREEN} /><Text style={styles.backText}>Back to groceries</Text></Pressable>
         <View style={styles.hero}>
-          {image && !imageFailed ? <Image source={{ uri: image }} style={styles.image} resizeMode="cover" onError={() => setImageFailed(true)} /> : <View style={styles.fallback}><Ionicons name="leaf-outline" size={62} color="#78A685" /><Text style={styles.fallbackText}>Fresh from the market</Text></View>}
+          {image && !imageFailed ? <Image source={{ uri: image }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" transition={160} onError={() => setImageFailed(true)} /> : <View style={styles.fallback}><Ionicons name={categoryFallbackIcon(category)} size={62} color="#78A685" /><Text style={styles.fallbackText}>Fresh from the market</Text></View>}
         </View>
         <View style={styles.details}>
           <Text style={styles.category}>{category}</Text>

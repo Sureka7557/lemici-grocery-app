@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { getProducts } from '../src/api/products';
 import { router } from 'expo-router';
@@ -8,7 +9,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import NetInfo from '@react-native-community/netinfo';
 import { readProductCache, writeProductCache } from '../src/api/productCache';
-import { getUnsplashProductPhoto, ProductPhoto } from '../src/api/unsplashImages';
+import { getUnsplashProductPhoto, invalidateUnsplashProductPhoto, ProductPhoto } from '../src/api/unsplashImages';
+import { categoryFallbackIcon } from '../src/utils/categoryFallbackIcon';
 
 const GREEN = '#18794E';
 const PAGE_SIZE = 20;
@@ -18,15 +20,17 @@ const CATEGORY_CHIPS = [
   { name: 'Pantry', icon: 'file-tray-stacked-outline' }, { name: 'Snacks', icon: 'sparkles-outline' }, { name: 'Beverages', icon: 'cafe-outline' },
 ];
 
-function ProductCard({ product, onAdd, quantity, onIncrease, onDecrease }: { product: any; onAdd: (product: any) => void; quantity: number; onIncrease: () => void; onDecrease: () => void }) {
+const ProductCard = memo(function ProductCard({ product, onAdd, quantity, lineKey, onDecrease }: { product: any; onAdd: (product: any) => void; quantity: number; lineKey?: string; onDecrease: (key: string) => void }) {
   const [imageFailed, setImageFailed] = useState(false);
   const [imageLoading, setImageLoading] = useState(Boolean(product.imageSearch));
   const [photo, setPhoto] = useState<ProductPhoto | null>(null);
   useEffect(() => {
     let active = true;
+    setPhoto(null);
+    setImageFailed(false);
     if (product.imageSearch && product.name?.trim()) {
       setImageLoading(true);
-      void getUnsplashProductPhoto(product.name).then((result) => { if (active) { setPhoto(result); setImageLoading(false); } });
+      void getUnsplashProductPhoto(product.name).then((result) => { if (active) { setPhoto(result); setImageFailed(false); setImageLoading(Boolean(result?.imageUrl || product.image?.trim())); } });
     }
     return () => { active = false; };
   }, [product.id, product.imageSearch, product.name]);
@@ -37,8 +41,8 @@ function ProductCard({ product, onAdd, quantity, onIncrease, onDecrease }: { pro
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`View ${product.name || 'product'} details`} onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(product.id), name: product.name || '', category: product.category || '', price: product.price == null ? '' : String(product.price), unit: product.unit || '', image: image || '', rating: product.rating == null ? '' : String(product.rating), photographer: photo?.photographer || '', photographerUrl: photo?.photographerUrl || '', photoPage: photo?.photoPage || '', unsplashUrl: photo?.unsplashUrl || '' } })} style={styles.card}>
       <View style={styles.imageBox}>
-        {image && !imageFailed ? <><Image source={{ uri: image, cache: 'force-cache' }} style={styles.image} resizeMode="cover" fadeDuration={180} onLoad={() => setImageLoading(false)} onError={() => { setImageLoading(false); setImageFailed(true); }} />{imageLoading ? <View style={styles.imageSkeleton}><View style={styles.skeletonCircle} /><View style={styles.skeletonLine} /><View style={[styles.skeletonLine, styles.skeletonLineShort]} /></View> : null}</> : (
-          <View style={styles.imageFallback}><Ionicons name="leaf-outline" size={34} color="#78A685" /><Text style={styles.fallbackText}>Fresh pick</Text></View>
+        {image && !imageFailed ? <><Image source={{ uri: image }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" recyclingKey={String(product.id)} transition={120} onLoad={() => setImageLoading(false)} onError={() => { if (photo) { void invalidateUnsplashProductPhoto(product.name, photo.imageUrl); setImageLoading(Boolean(product.image?.trim())); setPhoto(null); } else { setImageLoading(false); setImageFailed(true); } }} />{imageLoading ? <View pointerEvents="none" style={styles.imageSkeleton}><View style={styles.skeletonCircle} /><View style={styles.skeletonLine} /><View style={[styles.skeletonLine, styles.skeletonLineShort]} /></View> : null}</> : (
+          <View style={styles.imageFallback}><Ionicons name={categoryFallbackIcon(product.category)} size={34} color="#78A685" /><Text style={styles.fallbackText}>{product.category || 'Grocery'} pick</Text></View>
         )}
       </View>
       <View style={styles.cardInfo}>
@@ -47,11 +51,11 @@ function ProductCard({ product, onAdd, quantity, onIncrease, onDecrease }: { pro
         <View style={styles.priceRow}><Text style={styles.price}>{price}</Text><Text style={styles.rating}><Ionicons name="star" size={12} color="#D6A531" /> {Number.isFinite(product.rating) ? product.rating.toFixed(1) : '—'}</Text></View>
         <Text style={styles.unit}>{typeof product.unit === 'string' && product.unit.trim() ? `per ${product.unit.trim()}` : 'unit not listed'}</Text>
         {photo ? <View style={styles.creditRow}><Text style={styles.photoCredit}>Photo by </Text><Text numberOfLines={1} style={styles.photoLink} onPress={() => Linking.openURL(`${photo.photographerUrl}?utm_source=lemici&utm_medium=referral`)}>{photo.photographer}</Text><Text style={styles.photoCredit}> on </Text><Text style={styles.photoLink} onPress={() => Linking.openURL(`${photo.unsplashUrl}?utm_source=lemici&utm_medium=referral`)}>Unsplash</Text></View> : null}
-        {quantity ? <View style={styles.quantityControl}><Pressable accessibilityLabel="Decrease quantity" onPress={onDecrease} style={styles.quantityButton}><Ionicons name="remove" size={17} color="#176B45" /></Pressable><Text style={styles.quantityValue}>{quantity}</Text><Pressable accessibilityLabel="Increase quantity" onPress={() => onAdd(product)} style={styles.quantityButton}><Ionicons name="add" size={17} color="#176B45" /></Pressable></View> : <Pressable accessibilityRole="button" onPress={() => onAdd(product)} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}><Ionicons name="add" size={17} color="#176B45" /><Text style={styles.addText}>Add</Text></Pressable>}
+        {quantity ? <View style={styles.quantityControl}><Pressable accessibilityLabel="Decrease quantity" onPress={() => lineKey && onDecrease(lineKey)} style={styles.quantityButton}><Ionicons name="remove" size={17} color="#176B45" /></Pressable><Text style={styles.quantityValue}>{quantity}</Text><Pressable accessibilityLabel="Increase quantity" onPress={() => onAdd({ ...product, image: image || '' })} style={styles.quantityButton}><Ionicons name="add" size={17} color="#176B45" /></Pressable></View> : <Pressable accessibilityRole="button" onPress={() => onAdd({ ...product, image: image || '' })} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}><Ionicons name="add" size={17} color="#176B45" /><Text style={styles.addText}>Add</Text></Pressable>}
       </View>
     </Pressable>
   );
-}
+});
 
 export default function Home() {
   const [items, setItems] = useState<any[]>([]);
@@ -73,11 +77,15 @@ export default function Home() {
   const onlineRef = useRef(true);
   const requestLock = useRef(false);
   const requestId = useRef(0);
+  const itemsRef = useRef<any[]>([]);
+  itemsRef.current = items;
 
   const loadPage = useCallback(async (requestedPage: number, mode = 'more', search = activeQuery, force = false) => {
     if (!onlineRef.current) {
       const cached = await readProductCache();
-      setItems(search ? cached.filter((p: any) => `${p.name || ''} ${p.category || ''}`.toLowerCase().includes(search.trim().toLowerCase())) : cached);
+      const offlineItems = search ? cached.filter((p: any) => `${p.name || ''} ${p.category || ''}`.toLowerCase().includes(search.trim().toLowerCase())) : cached;
+      itemsRef.current = offlineItems;
+      setItems(offlineItems);
       setHasMore(false);
       setLoading(false);
       setRefreshing(false);
@@ -88,18 +96,19 @@ export default function Home() {
     const id = ++requestId.current;
     requestLock.current = true;
     if (mode === 'refresh') setRefreshing(true);
-    else if (requestedPage === 1) setLoading(true);
+    else if (requestedPage === 1 && itemsRef.current.length === 0) setLoading(true);
     else setLoadingMore(true);
     setError('');
     try {
       const result = await getProducts({ page: requestedPage, limit: PAGE_SIZE, query: search });
       if (id !== requestId.current) return;
-      setItems((current) => requestedPage === 1 ? result.data : [...current, ...result.data]);
+      const nextItems = requestedPage === 1 ? result.data : [...itemsRef.current, ...result.data];
+      itemsRef.current = nextItems;
+      setItems(nextItems);
       setPage(result.page);
       setHasMore(result.hasNextPage);
       if (!search) {
-        const cached = requestedPage === 1 ? result.data : [...items, ...result.data];
-        void writeProductCache(cached);
+        void writeProductCache(nextItems);
       }
     } catch (err: any) {
       if (id === requestId.current) setError(err?.message || 'Could not load products. Please try again.');
@@ -111,7 +120,7 @@ export default function Home() {
         setLoadingMore(false);
       }
     }
-  }, [activeQuery, items]);
+  }, [activeQuery]);
 
   useEffect(() => {
     let active = true;
@@ -122,8 +131,14 @@ export default function Home() {
       setIsOffline(!connected);
       setNetworkKnown(true);
       if (!connected) {
+        requestId.current += 1;
+        requestLock.current = false;
+        setLoading(false);
+        setLoadingMore(false);
+        setRefreshing(false);
         void readProductCache().then((cached) => {
           if (active && !query.trim()) {
+            itemsRef.current = cached;
             setItems(cached);
             setHasMore(false);
             setLoading(false);
@@ -139,7 +154,19 @@ export default function Home() {
     return () => { active = false; unsubscribe(); };
   }, [loadPage, query]);
 
-  useEffect(() => { if (!networkKnown || onlineRef.current) loadPage(1, 'initial'); }, [loadPage, networkKnown]);
+  useEffect(() => {
+    let active = true;
+    const requestAtStart = requestId.current;
+    void readProductCache().then((cached) => {
+      if (active && requestAtStart === requestId.current && itemsRef.current.length === 0 && cached.length > 0) {
+        itemsRef.current = cached;
+        setItems(cached);
+        setLoading(false);
+      }
+    });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => { if (networkKnown && onlineRef.current) loadPage(1, 'initial'); }, [loadPage, networkKnown]);
   useEffect(() => {
     if (query === activeQuery) return undefined;
     const timer = setTimeout(() => {
@@ -154,6 +181,7 @@ export default function Home() {
     setQuery(value);
     requestId.current += 1;
     requestLock.current = false;
+    itemsRef.current = [];
     setItems([]);
     setError('');
     setPage(1);
@@ -167,6 +195,10 @@ export default function Home() {
   const loadMore = () => { if (!requestLock.current && hasMore && !loading && !loadingMore) loadPage(page + 1); };
   const refresh = () => { if (!requestLock.current) loadPage(1, 'refresh'); };
   const retry = () => loadPage(items.length ? page + 1 : 1, items.length ? 'more' : 'initial', query.trim(), true);
+  const renderProduct = useCallback(({ item }: { item: any }) => {
+    const line = cartLines.find((entry) => entry.product.id === item.id && entry.product.name === item.name);
+    return <ProductCard product={item} quantity={line?.quantity || 0} lineKey={line?.key} onAdd={addToCart} onDecrease={decreaseCart} />;
+  }, [addToCart, cartLines, decreaseCart]);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -191,9 +223,10 @@ export default function Home() {
       ) : items.length === 0 ? <View style={styles.centerState}><Ionicons name={query.trim() ? 'search-outline' : 'basket-outline'} size={40} color="#78A685" /><Text style={styles.stateTitle}>{query.trim() ? 'No matching groceries' : 'Nothing here yet'}</Text><Text style={styles.stateText}>{query.trim() ? 'Try another search or clear it to browse everything.' : 'Pull down to check again.'}</Text></View> : (
         <FlatList
           data={selectedCategory === 'All' ? items : items.filter((item) => item.category === selectedCategory)} numColumns={2} keyExtractor={(item) => item.id}
-          renderItem={({ item }) => { const line = cartLines.find((entry) => entry.product.id === item.id && entry.product.name === item.name); return <ProductCard product={item} quantity={line?.quantity || 0} onAdd={addToCart} onIncrease={() => addToCart(item)} onDecrease={() => line && decreaseCart(line.key)} />; }}
+          renderItem={renderProduct}
           columnWrapperStyle={styles.columns} contentContainerStyle={styles.grid}
           onEndReached={query.trim() ? undefined : loadMore} onEndReachedThreshold={0.45}
+          initialNumToRender={8} maxToRenderPerBatch={8} updateCellsBatchingPeriod={40} windowSize={7} removeClippedSubviews
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={GREEN} colors={[GREEN]} />}
           ListFooterComponent={loadingMore ? <View style={styles.footer}><ActivityIndicator color={GREEN} /><Text style={styles.footerText}>Loading more fresh finds…</Text></View> : error ? <View style={styles.footer}><Text style={styles.footerError}>{error}</Text><Pressable onPress={retry} style={styles.retryButton}><Text style={styles.retryText}>Retry loading</Text></Pressable></View> : !hasMore ? <Text style={styles.endText}>You’ve seen all the fresh picks ✨</Text> : undefined}
         />

@@ -33,12 +33,12 @@ export async function GET(request: Request) {
       const description = `${photo.alt_description || ''} ${photo.description || ''}`.toLocaleLowerCase();
       return tags.some((tag: string) => exactPattern.test(tag) || corePattern.test(tag)) || exactPattern.test(description) || corePattern.test(description);
     });
-    if (!exact?.urls?.regular || !exact?.user?.name || !exact?.user?.links?.html) {
+    if (!exact?.urls?.small || !exact?.user?.name || !exact?.user?.links?.html) {
       return Response.json({ error: 'No confidently matching product photo was found.' }, { status: 404 });
     }
 
     return Response.json({
-      imageUrl: exact.urls.regular,
+      imageUrl: exact.urls.small,
       photoPage: exact.links?.html || null,
       photographer: exact.user.name,
       photographerUrl: exact.user.links.html,

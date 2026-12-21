@@ -1,10 +1,21 @@
-import { Image, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { getCartItemCount, getCartSubtotal, getCartTotal, useCartStore } from '../src/store/cart';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { categoryFallbackIcon } from '../src/utils/categoryFallbackIcon';
 
 const GREEN = '#18794E';
+function CartProductImage({ uri, category, style }: { uri?: string; category?: string; style: any }) {
+  const [failed, setFailed] = useState(false);
+  if (!uri || failed) {
+    return <View style={[style, styles.imageFallback]}><Ionicons name={categoryFallbackIcon(category)} size={26} color="#78A685" /></View>;
+  }
+  return <Image source={{ uri }} style={style} contentFit="cover" cachePolicy="memory-disk" transition={120} onError={() => setFailed(true)} />;
+}
+
 export default function CartScreen() {
   const lines = useCartStore((state) => state.lines);
   const increase = useCartStore((state) => state.increase);
@@ -19,7 +30,7 @@ export default function CartScreen() {
       <ScrollView contentContainerStyle={styles.list}>{lines.map((line) => {
         const image = line.product.image?.trim();
         return <View key={line.key} style={styles.row}>
-          {image ? <Image source={{ uri: image }} style={styles.image} /> : <View style={[styles.image, styles.imageFallback]}><Ionicons name="leaf-outline" size={26} color="#78A685" /></View>}
+          <CartProductImage uri={image} category={line.product.category} style={styles.image} />
           <View style={styles.info}><Text style={styles.name} numberOfLines={2}>{line.product.name}</Text><Text style={styles.unit}>{line.product.unit || 'Unit not listed'}</Text><Text style={styles.price}>{typeof line.product.price === 'number' && Number.isFinite(line.product.price) && line.product.price >= 0 ? `$${line.product.price.toFixed(2)}` : 'Price unavailable'}</Text>
             <View style={styles.controls}><Pressable accessibilityLabel="Decrease quantity" onPress={() => decrease(line.key)} style={styles.step}><Ionicons name="remove" size={16} color={GREEN} /></Pressable><Text style={styles.quantity}>{line.quantity}</Text><Pressable accessibilityLabel="Increase quantity" onPress={() => increase(line.key)} style={styles.step}><Ionicons name="add" size={16} color={GREEN} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Delete item" onPress={() => remove(line.key)} style={styles.remove}><Ionicons name="trash-outline" size={17} color="#9A554B" /></Pressable></View>
           </View><Text style={styles.subtotal}>${getCartSubtotal(line).toFixed(2)}</Text>

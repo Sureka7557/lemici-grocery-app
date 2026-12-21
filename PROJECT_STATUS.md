@@ -62,6 +62,12 @@ Unverified: the original Lemici PDF was not present in the workspace/parent proj
 
 No subsequent phase has been started.
 
+## Image Loading and Performance Follow-up
+
+Implemented: installed the SDK 58 compatible `expo-image` and enabled it in Expo config. Home cards, product details, and cart rows use memory/disk caching and consistent image rendering. Home cards show a lightweight loading skeleton. A failed proxied Unsplash photo is removed from the cached lookup and falls back to the fixed catalog URL; a failed fixed URL or deliberately missing image uses a shared category-aware icon. Cart lines retain the image selected on Home, so Home, details, and cart use the same image URL. Cached catalog data can render before the online refresh completes, and refresh/pagination keep existing cards visible. Pagination uses a stable ref to append current items without restarting the fetch effect; the FlatList uses smaller render batches/window settings and memoized cards.
+
+Verification run for this follow-up: `bun test` passed 4 tests / 19 assertions; `bunx tsc --noEmit` passed; `bunx expo config --type public` resolved the SDK 58 config with `expo-image`. These checks do not simulate Expo Go rendering or native image caching. Cold/warm Android startup, slow/offline transitions, broken-image rendering, scroll smoothness, refresh interaction, search typing races, detail/cart rendering, and app-reopen persistence remain unverified on a device. Three fixed image URLs are confirmed (Apple, Milk, Basmati rice); the remaining mapped URLs and visual matching remain unresolved. The proxy needs `UNSPLASH_ACCESS_KEY` and a deployed origin for live search results. See `PRODUCT_IMAGE_AUDIT.md`.
+
 ## UI Improvements (Before Final Audit)
 
 Implemented: root `SafeAreaProvider` in `app/_layout.tsx`; safe-area-aware home, product detail, and cart screens; Ionicons for primary shopping, search, offline, back, quantity and delete actions; a three-item home navigation bar; item-specific HTTPS Unsplash image mappings in `src/api/products.js`; existing intentionally missing image records and image fallback behavior retained. Cart and product details retain the existing cart/search/offline data flows.
