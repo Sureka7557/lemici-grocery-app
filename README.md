@@ -1,385 +1,146 @@
-# 🛒 Lemici – Grocery Ordering App
+# Lemici Grocery Ordering App
 
-A modern grocery ordering mobile application built using React Native and Expo. The application provides a smooth shopping experience with product browsing, real-time search, product details, cart management, offline caching and persistent storage.
+A React Native and Expo grocery shopping app developed for the Lemici internship assignment. It includes a simulated paginated catalog, debounced search, product details, a persistent cart, offline product caching, and locally bundled product images.
 
-This project was developed as part of the Lemici React Native Internship Assignment.
+> The Expo app display name and slug in `app.json` are currently `Groco` / `groco`. The repository and assignment are referred to as Lemici here.
 
----
+## Features
 
-## 🚀 Features
+### Product browsing
 
-### 🏠 Home Screen
-- Premium grocery shopping interface
-- Two-column product grid
-- Product images, names, categories and prices
-- Add to Cart functionality
-- Infinite scrolling with pagination
-- Pull-to-refresh
-- Loading, empty and error states
+- Two-column product grid with product names, categories, prices, units, ratings, and cart controls.
+- 20 products per page, infinite scrolling, pull-to-refresh, loading/error/retry and empty states.
+- The simulated API has a 350–1200 ms delay and a 15% failure rate.
+- Search is debounced by 450 ms, matches product names and categories case-insensitively, clears old results immediately, and ignores stale responses.
 
-### 🔍 Product Search
-- Debounced search with a 400–500ms delay
-- Search by product name
-- Case-insensitive search
-- Clear search functionality
-- Protection against outdated API responses
-- Loading and no-results states
+### Product images
 
-### 📦 Product Details
-- Dedicated product details screen
-- Product image and description
-- Category, price and unit
-- Product rating
-- Add to Cart functionality
+- Static `require()` mappings bundle product JPEGs for offline use; no image search or photo download runs in the app.
+- 152 generated product records use matching photos; 48 use one of six local category placeholders.
+- Home, product details, and cart use the same normalized product image key.
+- See `PRODUCT_IMAGE_INVENTORY.csv` for every generated record and `IMAGE_CREDITS.md` for sources, licensing, and attribution notes.
 
-### 🛍️ Shopping Cart
-- Add and remove products
-- Increase and decrease quantities
-- Automatic subtotal calculation
-- Total cart amount
-- Total item count
-- Persistent cart using AsyncStorage
-- Empty cart state
+### Cart and offline support
 
-### 📶 Offline Support
-- Internet connectivity detection
-- Cached product data
-- Locally bundled product images
-- Offline cart access
-- Cart persistence after app restart
-- Graceful handling of network failures
+- Zustand cart with AsyncStorage persistence, quantity controls, subtotals, total and item count.
+- Cart lines use independent keys, so products with duplicate backend IDs and different details remain separate.
+- NetInfo tracks connectivity. Successfully loaded catalog products are cached in AsyncStorage and shown when offline; the cart remains locally available.
 
-### 🖼️ Product Image Optimization
-- Locally bundled product images
-- Optimized image loading
-- Category-specific fallback placeholders
-- Consistent images across home, details and cart
-- Reduced dependency on external image APIs
-- Offline image availability
+## Technology
 
-### 🎨 UI/UX Design
-- Modern grocery shopping interface
-- Consistent colour palette
-- Custom vector icons
-- Safe area support
-- Responsive mobile layout
-- Smooth scrolling
-- Reusable UI components
-- Android-friendly design
+| Package/tool | Use |
+| --- | --- |
+| Expo SDK 58, React Native 0.88 | Mobile app and native runtime |
+| Expo Router | File-based navigation |
+| TypeScript and JavaScript | Screens and app logic |
+| Bun | Package management, scripts, and tests |
+| Zustand, AsyncStorage | Cart state and persistence; product cache |
+| NetInfo | Connectivity status |
+| `expo-image` | Local image rendering and caching |
+| `@expo/vector-icons` | UI icons |
+| FlatList | Virtualized two-column catalog |
 
----
-
-## 🛠️ Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| React Native | Mobile application development |
-| Expo | Development and build tools |
-| TypeScript | Type-safe development |
-| JavaScript | Application logic |
-| Bun | Package management |
-| Zustand | Global state management |
-| AsyncStorage | Persistent local storage |
-| Expo Router | Screen navigation |
-| FlatList | Optimized product rendering |
-| Vector Icons | UI icons |
-| Git & GitHub | Version control |
-
----
-
-## 📁 Project Structure
+## Project structure
 
 ```text
-grocery-app/
-│
-├── app/
-│   ├── index.tsx
-│   ├── _layout.tsx
-│   └── ...
-│
-├── assets/
-│   ├── products/
-│   ├── images/
-│   └── icons/
-│
-├── src/
-│   ├── components/
-│   ├── services/
-│   ├── store/
-│   ├── hooks/
-│   ├── types/
-│   └── utils/
-│
-├── package.json
-├── app.json
-├── bun.lock
-├── README.md
-├── BUGFIX.md
-├── DECISIONS.md
-├── AI_LOG.md
-└── .gitignore
+app/
+  _layout.tsx
+  index.tsx
+  cart.tsx
+  product/[id].tsx
+assets/
+  products/                 # 34 JPEG photos and six SVG placeholders
+src/
+  api/
+    productCache.ts
+    productImageKey.ts
+    productImages.ts        # Static require() image map and fallbacks
+    products.js             # Generated catalog and simulated API
+  store/
+    cart.ts
+    cartMath.ts
+  types/assets.d.ts
+tests/
+  core.test.ts
+  productImages.test.ts
+scripts/
+  generate-image-inventory.mjs
 ```
 
----
+The catalog is generated in `src/api/products.js`; there is no separate dataset file and no brand field. The 200 generated product IDs are unique. The cart supports separate lines for duplicate IDs.
 
-## ⚙️ Installation and Setup
+## Setup
 
-### 1. Prerequisites
+Requirements: Bun, Node.js supported by the project’s Expo SDK, and Expo Go or an Android emulator for device runs.
 
-Install the following:
-
-- Node.js
-- Bun
-- Git
-- Expo Go on your Android device
-
-### 2. Clone the Repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/lemici-grocery-app.git
-```
-
-### 3. Open the Project
-
-```bash
-cd lemici-grocery-app
-```
-
-### 4. Install Dependencies
-
-```bash
+```sh
 bun install
-```
-
-### 5. Start the Application
-
-```bash
 bunx expo start
 ```
 
-### 6. Run on Android
+For a connected Android emulator:
 
-- Open Expo Go on your Android device.
-- Scan the QR code displayed in the terminal.
-- Ensure your phone and computer are connected to the same Wi-Fi network.
-
-Alternatively, use an Android emulator.
-
-```bash
+```sh
 bunx expo start --android
 ```
 
----
+Product images and category placeholders are bundled, so displaying them does not require internet access.
 
-## 🔌 Simulated API
+## Tests and checks
 
-The application uses a simulated grocery API to demonstrate real-world network behaviour.
-
-### API Characteristics
-
-- Approximately 200 generated grocery products
-- Random response delay between 300–1500ms
-- Approximately 15% simulated request failures
-- 20 products per page
-- Product search functionality
-- Duplicate product IDs
-- Missing product images
-- Null product prices
-
-The application handles these conditions without crashing.
-
----
-
-## 🔄 Pagination
-
-Products are loaded incrementally using FlatList.
-
-- Loads 20 products per page.
-- Automatically fetches the next page when scrolling.
-- Prevents duplicate pagination requests.
-- Displays a footer loading indicator.
-- Supports pull-to-refresh.
-- Retains existing products during loading.
-
----
-
-## 🔎 Search Architecture
-
-```text
-User enters search text
-         ↓
-400–500ms debounce
-         ↓
-Search API request
-         ↓
-Validate latest request
-         ↓
-Display matching products
+```sh
+bun test
+bunx tsc --noEmit
+bunx expo lint
+bunx expo config --type public
+bunx expo export --platform android --output-dir .expo-check
 ```
 
-Stale responses are ignored to prevent incorrect search results when users type quickly.
+The Bun suite covers catalog fixtures, pagination/search/API failure behavior, cart totals, and all 200 image inventory rows, including unique IDs and existence of every photo or placeholder file.
 
----
+### Verification status
 
-## 🛒 Cart Architecture
+- [x] `bun test` — 7 tests passed.
+- [x] `bunx tsc --noEmit`.
+- [x] `bunx expo lint`.
+- [x] `bunx expo config --type public`.
+- [x] Android Expo bundle export; local JPEG and SVG assets were included.
+- [ ] Android screen rendering, scrolling, and offline behavior on a device/emulator. `adb devices` could not start the local ADB daemon in this environment.
+- [ ] Manual cold/warm startup, rapid typing, refresh, and cart persistence checks.
 
-The cart uses Zustand for global state management and AsyncStorage for persistence.
+Do not treat unchecked device/manual scenarios as completed tests. See `PROJECT_STATUS.md` for further verification limits.
 
-```text
-Add to Cart
-     ↓
-Zustand Store
-     ↓
-Update Cart State
-     ↓
-AsyncStorage
-     ↓
-Restore on App Restart
+## Android APK build
+
+The `preview` EAS profile in `eas.json` is configured for an APK:
+
+```sh
+bunx eas-cli login
+bunx eas-cli build:configure
+bunx eas-cli build --platform android --profile preview
 ```
 
-If storage fails, the cart remains available in memory during the current session.
+Download the APK from the completed EAS build page. A cloud APK build has not been run as part of the checks above.
 
----
+## GitHub submission
 
-## 📶 Offline Architecture
+After creating an empty GitHub repository and replacing the placeholder URL:
 
-When the internet connection is unavailable:
+```sh
+git add .
+git commit -m "Prepare Lemici grocery app submission"
+git branch -M main
+git remote add origin <YOUR_GITHUB_REPOSITORY_URL>
+git push -u origin main
+```
 
-- Cached products are displayed.
-- Locally bundled images remain available.
-- Existing cart items are preserved.
-- Users can continue managing their cart.
-- Network errors are handled gracefully.
+These are instructions only; no commit or push is claimed as performed.
 
----
+## Assignment files
 
-## ⚡ Performance Optimization
-
-- FlatList virtualization
-- Debounced search
-- Local product image assets
-- Product data caching
-- Duplicate request prevention
-- Stable product keys
-- Memoized components where appropriate
-- Optimized component rendering
-- Background data refresh
-- Lightweight image placeholders
-
----
-
-## 🐛 Bug Fixing Assignment
-
-The project includes a separate bug-fixing exercise covering:
-
-- Missing useEffect dependencies
-- Interval cleanup
-- Stale state updates
-- Direct state mutation
-- Duplicate state updates
-- Incorrect FlatList keys
-- Case-sensitive search
-- Missing loading and error handling
-
-Refer to `BUGFIX.md` for the detailed explanation and `OrderList.fixed.jsx` for the corrected implementation.
-
----
-
-## 🧪 Testing Checklist
-
-- [ ] Initial product loading
-- [ ] Infinite scrolling
-- [ ] Pull-to-refresh
-- [ ] Search debounce
-- [ ] Search race-condition handling
-- [ ] Product details navigation
-- [ ] Add to cart
-- [ ] Remove from cart
-- [ ] Quantity updates
-- [ ] Cart total calculation
-- [ ] Cart persistence
-- [ ] API failure and retry
-- [ ] Missing image handling
-- [ ] Null price handling
-- [ ] Duplicate ID handling
-- [ ] Offline functionality
-- [ ] Android compatibility
-
----
-
-## 📚 Assignment Documentation
-
-| File | Description |
-|---|---|
-| README.md | Project overview and setup |
-| BUGFIX.md | Bug analysis and fixes |
-| OrderList.fixed.jsx | Corrected component |
-| DECISIONS.md | Technical decisions and architecture |
-| AI_LOG.md | AI-assisted development log |
-| IMAGE_CREDITS.md | Product image sources and attribution |
-
----
-
-## 📱 Android Application
-
-**Platform:** Android
-
-**Framework:** React Native with Expo
-
-**Build:** Expo / Android APK
-
----
-
-## 🎥 Project Walkthrough
-
-Add the project demonstration video link here.
-
----
-
-## 📦 APK Download
-
-Add the Android APK or Expo installation link here.
-
----
-
-## 🔮 Future Improvements
-
-- User authentication
-- Payment gateway integration
-- Order history
-- Wishlist functionality
-- Product filtering and sorting
-- Barcode scanning
-- Order tracking
-- Backend integration
-- Improved product image coverage
-
----
-
-## 🤖 AI Assistance
-
-AI tools were used to assist with development, debugging, UI improvements, performance optimization and documentation.
-
-All AI-assisted changes were reviewed and adapted to the project requirements.
-
-Refer to `AI_LOG.md` for the development interaction history.
-
----
-
-## 📄 Image Credits
-
-Product images are sourced from appropriately licensed resources.
-
-Refer to `IMAGE_CREDITS.md` for individual image sources and attribution.
-
----
-
-## 👨‍💻 Developer
-
-Developed as part of the **Lemici React Native Internship Assignment**.
-
----
-
-## 📜 License
-
-This project was created for educational and internship evaluation purposes.
+- `BUGFIX.md` and `OrderList.fixed.jsx` — order-list bug analysis and corrected example.
+- `DECISIONS.md` — implementation decisions and verification limits.
+- `AI_LOG.md` — AI interaction record/template.
+- `IMAGE_CREDITS.md` — photo source URLs, licensing and attribution notes.
+- `PRODUCT_IMAGE_INVENTORY.csv` — per-product image status.
+- `PROJECT_STATUS.md` — project phases and check status.

@@ -62,11 +62,13 @@ Unverified: the original Lemici PDF was not present in the workspace/parent proj
 
 No subsequent phase has been started.
 
-## Image Loading and Performance Follow-up
+## Bundled Product Images
 
-Implemented: installed the SDK 58 compatible `expo-image` and enabled it in Expo config. Home cards, product details, and cart rows use memory/disk caching and consistent image rendering. Home cards show a lightweight loading skeleton. A failed proxied Unsplash photo is removed from the cached lookup and falls back to the fixed catalog URL; a failed fixed URL or deliberately missing image uses a shared category-aware icon. Cart lines retain the image selected on Home, so Home, details, and cart use the same image URL. Cached catalog data can render before the online refresh completes, and refresh/pagination keep existing cards visible. Pagination uses a stable ref to append current items without restarting the fetch effect; the FlatList uses smaller render batches/window settings and memoized cards.
+This section supersedes the earlier remote Unsplash proxy notes below. Product records carry a normalized `imageKey`; `src/api/productImages.ts` uses static `require()` mappings for local photos and six bundled category SVG placeholders. Home, details, and cart share this resolver, and product images do not use network requests. The mock API behavior and product cache remain unchanged.
 
-Verification run for this follow-up: `bun test` passed 4 tests / 19 assertions; `bunx tsc --noEmit` passed; `bunx expo config --type public` resolved the SDK 58 config with `expo-image`. These checks do not simulate Expo Go rendering or native image caching. Cold/warm Android startup, slow/offline transitions, broken-image rendering, scroll smoothness, refresh interaction, search typing races, detail/cart rendering, and app-reopen persistence remain unverified on a device. Three fixed image URLs are confirmed (Apple, Milk, Basmati rice); the remaining mapped URLs and visual matching remain unresolved. The proxy needs `UNSPLASH_ACCESS_KEY` and a deployed origin for live search results. See `PRODUCT_IMAGE_AUDIT.md`.
+`PRODUCT_IMAGE_INVENTORY.csv` covers all 200 records with 200 unique IDs; brand data is absent from the generated catalog. Current inventory: 152 products with matching local photos and 48 on category placeholders. 34 JPEG assets total about 0.95 MB. Full URLs and license/attribution notes are in `IMAGE_CREDITS.md`. Automated image inventory tests verify every ID, mapped `require()`, and asset path.
+
+Verification: Bun tests and TypeScript passed, and Expo successfully bundled the local JPG and SVG assets for Android. Android device/emulator testing is pending because `adb devices` could not start the ADB daemon. See `PRODUCT_IMAGE_AUDIT.md` for unresolved product keys and limits.
 
 ## UI Improvements (Before Final Audit)
 
@@ -88,11 +90,9 @@ Removed the “Good food, good mood” banner and its styles. The Home screen no
 
 Verification: `bunx tsc --noEmit`, `bunx expo config --type public`, and an Android Metro bundle request completed successfully. Expo Go device rendering was not performed, so actual status-bar blending and layout on Android hardware remain unverified.
 
-## Unsplash Product Image Proxy
+## Earlier Unsplash Proxy Implementation (Retired)
 
-Implemented a server-only Expo Router proxy at `app/unsplash+api.ts` for the official `/search/photos` endpoint. It searches by the complete product name, returns Unsplash's hotlinked regular URL and attribution metadata only when tags/description match the product term, and reports missing-key, no-match, rate-limit, and upstream errors. `src/api/unsplashImages.ts` deduplicates in-flight lookups, caches successful URL/credit metadata in AsyncStorage, and suppresses repeat failed lookups for one minute. Home cards prefer the API result; existing fixed per-item URLs are fallback, and deliberately blank assignment products remain blank. Photographer/Unsplash attribution links are shown for API photos. `app.json` enables server output and `app.config.js` accepts a deployed proxy origin.
-
-Verification: TypeScript passed after proxy/client changes; Expo config resolved with server output. Metro generated the Android bundle. A local request to the proxy returned the expected HTTP 503 because `UNSPLASH_ACCESS_KEY` is not configured in this workspace. Therefore live API search, all 200 photo matches/URLs, rate-limit behavior against Unsplash, and production native proxy connectivity remain unverified. See `UNSPLASH_SETUP.md` for secure configuration and deployment steps.
+An earlier iteration used an Expo Router proxy and runtime Unsplash lookups. It was removed in the bundled-photo implementation above; the deleted proxy/client files are not part of the current app flow. Do not configure `EXPO_PUBLIC_IMAGE_PROXY_ORIGIN` or `UNSPLASH_ACCESS_KEY` for this build.
 
 ## Final Submission Audit
 
@@ -100,4 +100,4 @@ Submission files reviewed: `README.md`, `BUGFIX.md`, `OrderList.fixed.jsx`, `DEC
 
 Checks actually run in this audit: `bun test` passed 4 tests with 19 assertions (catalog size/unique IDs/missing-image/null-price fixtures; first/final pagination; case-insensitive product/category search; deterministic simulated failure; duplicate backend IDs with different product data; cart count/subtotals/invalid-price totals). `bunx tsc --noEmit` passed. EAS preview JSON validation passed. `git diff --check` reported only Windows line-ending conversion warnings, not whitespace errors.
 
-Still pending/unverified: native AsyncStorage cart restoration, NetInfo offline transitions/cache behavior on Android, UI-driven debounce races, and full Android visual checks. Live Unsplash requests and 200-image matching need a server-side `UNSPLASH_ACCESS_KEY` and deployed proxy origin; the local proxy returned the expected 503 without a key. EAS APK build, GitHub push, and any Git commit are not performed. The complete checklist is `FINAL_SUBMISSION_CHECKLIST.md`.
+Still pending/unverified: native AsyncStorage cart restoration, NetInfo transitions on Android, UI-driven debounce races, Android visual checks, and a final APK build. Local image assets were validated by inventory tests and Metro export but not viewed on an Android device. GitHub push and any Git commit are not performed. The complete checklist is `FINAL_SUBMISSION_CHECKLIST.md`.

@@ -21,7 +21,8 @@
 - [ ] Cart AsyncStorage rehydration was not round-trip tested against native Android storage.
 - [ ] Native cart persistence restore and live offline/online transitions were not tested on an Android device.
 - [ ] UI-driven rapid typing/race behavior was not exercised in a running app in this audit. Earlier debounce simulation is recorded in `PROJECT_STATUS.md` and does not replace a device/UI test.
-- [ ] Live Unsplash proxy requires `UNSPLASH_ACCESS_KEY` and deployment; no 200-image verification was possible without them.
+- [x] Product images are bundled locally: 152 product records have matching photos and 48 use local category placeholders. See `PRODUCT_IMAGE_INVENTORY.csv` and `IMAGE_CREDITS.md`.
+- [ ] Android screen rendering, scrolling, and offline image display still need a device or emulator check; the local ADB daemon could not start in this environment.
 - [ ] EAS cloud APK build and Expo Go/device visual review remain pending.
 
 ## Original assignment source

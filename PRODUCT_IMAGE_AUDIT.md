@@ -1,19 +1,17 @@
 # Product image audit
 
-The catalog contains 200 products generated from named grocery records in `src/api/products.js`. Product imagery is selected by exact base product name through `ITEM_IMAGES`; adjective variants reuse the same matching item photo. The 12 intentionally blank `image` values created by the `index % 17 === 0` fixture remain blank so the assignment's fallback behavior is preserved.
+## Catalog and matching
 
-## URL checks performed
+The grocery catalog is generated in `src/api/products.js`; there is no separate source dataset and no brand field. It contains 200 records, 200 unique product IDs, and 44 unique normalized product keys. The generated records represent adjective variants of those keys. `PRODUCT_IMAGE_INVENTORY.csv` lists every generated record's ID, exact generated name, available brand/category fields, normalized image key, bundled image path, and match/fallback status. Brand cells are blank because brands are not part of the source catalog.
 
-These direct HTTPS Unsplash URLs returned HTTP 200 with `image/jpeg` in executed PowerShell HEAD requests:
+Current totals: **152 products use a visually matching local photo; 48 use a bundled category placeholder.** The 152 includes a generic `Yogurt` item sharing the local yogurt photo used for `Greek Yogurt`. Thirty-five product keys map to photos using 34 unique JPEG files. Nine keys use placeholders: Sourdough Bread, Bagels, Oat Milk, Pita Bread, Granola Bar, Potato Chips, Crackers, Sparkling Water, and Coconut Water. Those are left on placeholders because available source mappings were missing or visually mismatched. Existing product files for lemon, peanut butter, black beans, rolled oats, green tea, and apple juice were replaced with visually checked Unsplash photos. Wrong prior sources (including a gym photo for Lemon and beer for Oat Milk) were removed.
 
-- Apple: `photo-1560806887-1e4cd0b6cbd6`
-- Milk: `photo-1550583724-b2692b85b150`
-- Basmati rice: `photo-1586201375761-83865001e31c`
+## Offline implementation
 
-A bulk check of the remaining mapped URLs returned `FAIL` for all requests, but a subsequent individual request for an Apple URL succeeded. This indicates a transport/check limitation; those failures do not establish that the URLs are broken. They remain unresolved pending individual checks or Android image inspection. The images have not been visually checked against each label.
+`src/api/productImages.ts` maps normalized product keys to static `require()` calls, which lets Expo bundle the JPEGs. Missing keys resolve to one of six local category SVG illustrations. Home, product details, and cart all resolve from the same `imageKey` through `getProductImageSource`; they cannot drift to different remote results. Product photos are downloaded once at build/source preparation time and the application makes no runtime image search or product-image network requests. Existing mock product delays/failures, pagination, search, cart persistence, and offline catalog cache remain separate and intact.
 
-## Runtime safeguards and current verification
+The 34 JPEGs total about 0.95 MB. Each has a maximum dimension of 400 pixels and preserves its source aspect ratio, so products are not cropped out. The six category placeholders are original local artwork. Full source links and license notes are in `IMAGE_CREDITS.md`.
 
-Home, details, and cart now use `expo-image` with memory and disk caching, consistent `cover` rendering, and short transitions. Home cards show a lightweight skeleton while loading. If a proxied Unsplash result fails, it is invalidated and the product's fixed catalog URL is tried; if that also fails (or the record is intentionally blank), all three screens show the same category-aware icon fallback. The resolved URL is stored with the cart line so the same photo is used on each screen. Product data still uses the existing AsyncStorage offline cache; images previously fetched by `expo-image` can be served from its disk cache when available.
+## Verification
 
-The product catalog's 44 unique fixed Unsplash photo IDs have not all been verified from this environment, and no visual review has confirmed every ID against its label. Three URLs (Apple, Milk, and Basmati rice) were confirmed with HTTP 200 and `image/jpeg`; other URLs are unresolved, not assumed broken. The official image search proxy also requires a server-side `UNSPLASH_ACCESS_KEY` and deployed origin; without them, fixed catalog URLs remain the normal fallback. Do not treat this file as a completed 200-image visual audit.
+Automated image tests check all 200 inventory rows, unique IDs, static photo `require()` mappings, and that every listed photo or placeholder file exists. An Android Metro export confirmed Expo packaged the local JPEG and SVG assets. Android UI testing is still pending: `adb devices` could not start the local ADB daemon, so no emulator or device was available to verify screen rendering, scrolling, and offline mode. Local bundling means product images themselves do not depend on network availability.

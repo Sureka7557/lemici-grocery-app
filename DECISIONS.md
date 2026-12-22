@@ -28,4 +28,4 @@ Expo Router file-based routes: `app/index.tsx` is the catalog, `app/product/[id]
 
 ## 7. What verification is available and what are its limits?
 
-`bun test` runs `tests/core.test.ts`, covering catalog fixtures and unique IDs, pagination, case-insensitive product/category search, the simulated API failure path, duplicate backend IDs with distinct product data, and cart count/subtotal/total handling for null or invalid prices. `bunx tsc --noEmit` checks app and shared TypeScript sources. UI-driven debounce/race behavior, native AsyncStorage restoration, NetInfo transitions, live Unsplash results, and Android rendering still require a configured server/device and are not claimed as tested.
+`bun test` covers catalog fixtures, pagination, search, API failures, cart totals, and the 200-row local image inventory, unique IDs, static `require()` photo mappings, and bundled placeholder paths. `bunx tsc --noEmit` checks app and shared TypeScript sources. Product images are local and work without image-network requests. Android rendering and offline-device behavior still require a physical device or emulator and are not claimed as tested.
